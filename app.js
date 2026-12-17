@@ -13,6 +13,7 @@ import { evaluatePattern, hexToRgb, rgbToCss } from "./patterns.js";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
+const PATTERN_FRAME_INTERVAL_MS = 45;
 
 const state = {
   demo: new URLSearchParams(location.search).get("demo") !== "0",
@@ -458,14 +459,14 @@ function renderStrip(time) {
 function sendPatternLoop() {
   const now = performance.now();
   if (state.patternRunning && state.activePattern) {
-    if (!state.patternWritePending && now - state.lastSendAt >= 35) {
+    if (!state.patternWritePending && now - state.lastSendAt >= PATTERN_FRAME_INTERVAL_MS) {
       const patternRgb = evaluatePattern(state.activePattern, now / 1000);
       state.patternWritePending = true;
       sendColor(patternRgb).finally(() => { state.patternWritePending = false; });
       state.lastSendAt = now;
     }
   }
-  setTimeout(sendPatternLoop, 35);
+  setTimeout(sendPatternLoop, PATTERN_FRAME_INTERVAL_MS);
 }
 
 async function initMicrophone() {

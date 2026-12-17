@@ -1,4 +1,4 @@
-const CACHE = "neon-studio-v4";
+const CACHE = "neon-studio-v5";
 const ASSETS = [
   "./",
   "./index.html",

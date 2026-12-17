@@ -50,11 +50,18 @@ function interpolatePalette(palette, position, cyclic) {
   const t3 = t2 * t;
   const channel = key => {
     const [p0, p1, p2, p3] = colors.map(color => toLinearChannel(color[key]));
-    const value = 0.5 * (
-      2 * p1 + (-p0 + p2) * t +
-      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
-      (-p0 + 3 * p1 - 3 * p2 + p3) * t3
-    );
+    const d0 = p1 - p0;
+    const d1 = p2 - p1;
+    const d2 = p3 - p2;
+    const tangent = (left, right) =>
+      left * right <= 0 ? 0 : (2 * left * right) / (left + right);
+    const m1 = tangent(d0, d1);
+    const m2 = tangent(d1, d2);
+    const value =
+      (2 * t3 - 3 * t2 + 1) * p1 +
+      (t3 - 2 * t2 + t) * m1 +
+      (-2 * t3 + 3 * t2) * p2 +
+      (t3 - t2) * m2;
     return toSrgbChannel(value);
   };
   return { r: channel("r"), g: channel("g"), b: channel("b") };
