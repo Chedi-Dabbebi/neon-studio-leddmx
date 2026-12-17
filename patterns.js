@@ -13,13 +13,51 @@ export function rgbToCss(rgb) {
   return `rgb(${Math.round(rgb.r)}, ${Math.round(rgb.g)}, ${Math.round(rgb.b)})`;
 }
 
+function toLinearChannel(value) {
+  const channel = clamp01(value / 255);
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+}
+
+function toSrgbChannel(value) {
+  const channel = clamp01(value);
+  return (channel <= 0.0031308 ? channel * 12.92 : 1.055 * channel ** (1 / 2.4) - 0.055) * 255;
+}
+
 export function mix(a, b, amount) {
   const t = clamp01(amount);
   return {
-    r: a.r + (b.r - a.r) * t,
-    g: a.g + (b.g - a.g) * t,
-    b: a.b + (b.b - a.b) * t
+    r: toSrgbChannel(toLinearChannel(a.r) + (toLinearChannel(b.r) - toLinearChannel(a.r)) * t),
+    g: toSrgbChannel(toLinearChannel(a.g) + (toLinearChannel(b.g) - toLinearChannel(a.g)) * t),
+    b: toSrgbChannel(toLinearChannel(a.b) + (toLinearChannel(b.b) - toLinearChannel(a.b)) * t)
   };
+}
+
+function interpolatePalette(palette, position, cyclic) {
+  if (!palette.length) return { r: 255, g: 255, b: 255 };
+  if (palette.length === 1) return hexToRgb(palette[0]);
+
+  const p = cyclic ? ((position % 1) + 1) % 1 : clamp01(position);
+  const segments = cyclic ? palette.length : palette.length - 1;
+  const scaled = p * segments;
+  const index = Math.min(Math.floor(scaled), segments - 1);
+  const t = scaled - index;
+  const at = i => {
+    if (cyclic) return palette[((i % palette.length) + palette.length) % palette.length];
+    return palette[Math.max(0, Math.min(palette.length - 1, i))];
+  };
+  const colors = [at(index - 1), at(index), at(index + 1), at(index + 2)].map(hexToRgb);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const channel = key => {
+    const [p0, p1, p2, p3] = colors.map(color => toLinearChannel(color[key]));
+    const value = 0.5 * (
+      2 * p1 + (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+    );
+    return toSrgbChannel(value);
+  };
+  return { r: channel("r"), g: channel("g"), b: channel("b") };
 }
 
 export function hslToRgb(h, s, l) {
@@ -40,21 +78,11 @@ export function hslToRgb(h, s, l) {
 }
 
 export function paletteAt(palette, position) {
-  if (!palette.length) return { r: 255, g: 255, b: 255 };
-  if (palette.length === 1) return hexToRgb(palette[0]);
-  const p = ((position % 1) + 1) % 1 * palette.length;
-  const index = Math.floor(p);
-  const a = hexToRgb(palette[index % palette.length]);
-  const b = hexToRgb(palette[(index + 1) % palette.length]);
-  return mix(a, b, p - index);
+  return interpolatePalette(palette, position, true);
 }
 
 function paletteAcross(palette, position) {
-  if (!palette.length) return { r: 255, g: 255, b: 255 };
-  if (palette.length === 1) return hexToRgb(palette[0]);
-  const p = clamp01(position) * (palette.length - 1);
-  const index = Math.min(Math.floor(p), palette.length - 2);
-  return mix(hexToRgb(palette[index]), hexToRgb(palette[index + 1]), p - index);
+  return interpolatePalette(palette, position, false);
 }
 
 export function evaluatePattern(pattern, timeSeconds) {

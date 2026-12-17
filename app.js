@@ -36,14 +36,28 @@ const state = {
 };
 
 const defaultScenes = [
-  { id: "ocean", name: "Ocean drift", type: "gradient", palette: ["#063b55", "#087e8b", "#55d6be"], speed: 35, intensity: 88, glyph: "≋" },
-  { id: "sunset", name: "Sunset glow", type: "breathe", palette: ["#ff694f", "#e84a7f", "#8f4ca8"], speed: 30, intensity: 86, glyph: "◒" },
+  { id: "ocean", name: "Ocean drift", type: "gradient", palette: ["#087d9b", "#00b7a5", "#5be9c2"], speed: 35, intensity: 100, glyph: "≋" },
+  { id: "sunset", name: "Sunset glow", type: "breathe", palette: ["#ff785a", "#ff4f8a", "#a45bd2"], speed: 30, intensity: 100, glyph: "◒" },
   { id: "party", name: "Neon party", type: "chase", palette: ["#ff3b81", "#8b5cf6", "#20c5ff", "#ffcf70"], speed: 62, intensity: 100, glyph: "✦" },
-  { id: "candle", name: "Soft candle", type: "candle", palette: ["#ff9b54", "#ffd166"], speed: 25, intensity: 78, glyph: "♨" },
-  { id: "aurora", name: "Aurora haze", type: "aurora", palette: ["#164e83", "#26c6ad", "#a77bff"], speed: 32, intensity: 90, glyph: "✧" },
-  { id: "glacier", name: "Glacier flow", type: "gradient", palette: ["#123a70", "#50b4d8", "#d3f4ff"], speed: 28, intensity: 90, glyph: "❄" },
-  { id: "ember", name: "Ember glow", type: "ember", palette: ["#7d1825", "#e74e2b", "#ffb347"], speed: 38, intensity: 88, glyph: "🔥" },
-  { id: "rose", name: "Rose cloud", type: "breathe", palette: ["#702d70", "#df5f9d", "#ffb3a7"], speed: 26, intensity: 84, glyph: "✿" }
+  { id: "candle", name: "Soft candle", type: "candle", palette: ["#ff9b54", "#ffd166"], speed: 25, intensity: 100, glyph: "♨" },
+  { id: "aurora", name: "Aurora haze", type: "aurora", palette: ["#18b8cc", "#36dfa1", "#a779ff"], speed: 32, intensity: 100, glyph: "✧" },
+  { id: "glacier", name: "Glacier flow", type: "gradient", palette: ["#287bd1", "#31c5ed", "#d6f7ff"], speed: 28, intensity: 100, glyph: "❄" },
+  { id: "ember", name: "Ember glow", type: "ember", palette: ["#ed3c2d", "#ff7b32", "#ffd166"], speed: 38, intensity: 100, glyph: "🔥" },
+  { id: "rose", name: "Rose cloud", type: "breathe", palette: ["#e657aa", "#ff82a8", "#ffd0c2"], speed: 26, intensity: 100, glyph: "✿" }
+];
+
+const previousStockScenes = [
+  { id: "ocean", type: "gradient", palette: ["#172b56", "#176b87", "#55d6be"], speed: 42, intensity: 100 },
+  { id: "ocean", type: "gradient", palette: ["#063b55", "#087e8b", "#55d6be"], speed: 35, intensity: 88 },
+  { id: "sunset", type: "breathe", palette: ["#ff7b54", "#d94b86"], speed: 35, intensity: 92 },
+  { id: "sunset", type: "breathe", palette: ["#ff694f", "#e84a7f", "#8f4ca8"], speed: 30, intensity: 86 },
+  { id: "party", type: "chase", palette: ["#ff3b81", "#8b5cf6", "#20c5ff", "#ffcf70"], speed: 72, intensity: 100 },
+  { id: "party", type: "chase", palette: ["#ff3b81", "#8b5cf6", "#20c5ff", "#ffcf70"], speed: 62, intensity: 100 },
+  { id: "candle", type: "candle", palette: ["#ff9b54", "#ffd166"], speed: 25, intensity: 78 },
+  { id: "aurora", type: "aurora", palette: ["#164e83", "#26c6ad", "#a77bff"], speed: 32, intensity: 90 },
+  { id: "glacier", type: "gradient", palette: ["#123a70", "#50b4d8", "#d3f4ff"], speed: 28, intensity: 90 },
+  { id: "ember", type: "ember", palette: ["#7d1825", "#e74e2b", "#ffb347"], speed: 38, intensity: 88 },
+  { id: "rose", type: "breathe", palette: ["#702d70", "#df5f9d", "#ffb3a7"], speed: 26, intensity: 84 }
 ];
 
 function loadScenes() {
@@ -51,9 +65,18 @@ function loadScenes() {
     const saved = JSON.parse(localStorage.getItem("neon.scenes"));
     if (!Array.isArray(saved)) return defaultScenes;
     const defaultNames = new Set(defaultScenes.map(scene => scene.name));
-    const defaults = defaultScenes.map(scene =>
-      saved.find(item => item.id === scene.id || item.name === scene.name) || scene
-    );
+    const defaults = defaultScenes.map(scene => {
+      const savedScene = saved.find(item => item.id === scene.id || item.name === scene.name);
+      if (!savedScene) return scene;
+      const unchangedStock = previousStockScenes.some(previous =>
+        previous.id === scene.id &&
+        previous.type === savedScene.type &&
+        previous.speed === savedScene.speed &&
+        previous.intensity === savedScene.intensity &&
+        previous.palette.join() === savedScene.palette?.join()
+      );
+      return unchangedStock ? scene : { ...scene, ...savedScene };
+    });
     return [...defaults, ...saved.filter(item => !defaultNames.has(item.name) &&
       !defaultScenes.some(scene => scene.id === item.id))];
   } catch {
@@ -432,17 +455,17 @@ function renderStrip(time) {
   requestAnimationFrame(renderStrip);
 }
 
-function sendPatternLoop(time) {
+function sendPatternLoop() {
+  const now = performance.now();
   if (state.patternRunning && state.activePattern) {
-    const interval = 45;
-    if (!state.patternWritePending && time - state.lastSendAt >= interval) {
-      const patternRgb = evaluatePattern(state.activePattern, time / 1000);
+    if (!state.patternWritePending && now - state.lastSendAt >= 35) {
+      const patternRgb = evaluatePattern(state.activePattern, now / 1000);
       state.patternWritePending = true;
       sendColor(patternRgb).finally(() => { state.patternWritePending = false; });
-      state.lastSendAt = time;
+      state.lastSendAt = now;
     }
   }
-  requestAnimationFrame(sendPatternLoop);
+  setTimeout(sendPatternLoop, 35);
 }
 
 async function initMicrophone() {
@@ -666,7 +689,7 @@ async function init() {
   const hash = location.hash.replace("#", "");
   navigate(["home", "effects", "patterns", "music", "settings"].includes(hash) ? hash : "home");
   requestAnimationFrame(renderStrip);
-  requestAnimationFrame(sendPatternLoop);
+  sendPatternLoop();
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
