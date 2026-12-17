@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0f">
+  <title>Neon Studio</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button class="brand" data-nav="home" aria-label="Neon Studio home">
+        <span class="brand-mark"></span>
+        <span>Neon Studio</span>
+      </button>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-nav="home"><span class="nav-icon">⌂</span><span>Control</span></button>
+        <button class="nav-item" data-nav="effects"><span class="nav-icon">◈</span><span>Effects</span><b id="effectsCount">210</b></button>
+        <button class="nav-item" data-nav="patterns"><span class="nav-icon">✦</span><span>Scenes</span></button>
+        <button class="nav-item" data-nav="music"><span class="nav-icon">♫</span><span>Music</span></button>
+      </nav>
+      <button class="nav-item nav-settings" data-nav="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">LEDDMX-03</p>
+          <h1 id="pageTitle">Control</h1>
+        </div>
+        <div class="connection" id="connection">
+          <span class="status-dot"></span>
+          <div>
+            <strong id="connectionName">Demo controller</strong>
+            <small id="connectionDetail">Preview mode</small>
+          </div>
+          <button class="icon-button" id="connectButton" type="button" aria-label="Connect controller" title="Connect">↗</button>
+        </div>
+      </header>
+
+      <section class="page active" id="homePage">
+        <div class="control-grid">
+          <article class="card hero-card">
+            <div class="hero-toolbar">
+              <div>
+                <span class="section-kicker">Live preview</span>
+                <h2 id="activePatternName">Ocean drift</h2>
+              </div>
+              <button class="power-button" id="powerButton" aria-label="Power">
+                <span>⏻</span>
+              </button>
+            </div>
+            <div class="strip-stage">
+              <canvas id="stripCanvas" width="900" height="150"></canvas>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Brightness</span>
+              <input id="brightnessSlider" type="range" min="1" max="100" value="75">
+              <output id="brightnessOutput">75%</output>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Speed</span>
+              <input id="speedSlider" type="range" min="1" max="100" value="50">
+              <output id="speedOutput">50%</output>
+            </div>
+          </article>
+
+          <article class="card color-card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">Color</span>
+                <h2>Fixed light</h2>
+              </div>
+              <button class="text-button" id="randomColor">Shuffle</button>
+            </div>
+            <label class="color-wheel">
+              <input id="colorPicker" type="color" value="#78dce8">
+              <span id="colorPreview"></span>
+            </label>
+            <div class="palette-presets" id="quickPresets"></div>
+          </article>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Quick scenes</span>
+            <h2>Ready to play</h2>
+          </div>
+          <button class="text-button" data-nav="patterns">Create scene</button>
+        </div>
+        <div class="scene-card-grid" id="quickScenes"></div>
+
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Built-in</span>
+            <h2>Popular effects</h2>
+          </div>
+          <button class="text-button" data-nav="effects">View all</button>
+        </div>
+        <div class="effect-grid compact" id="popularEffects"></div>
+      </section>
+
+      <section class="page" id="effectsPage">
+        <div class="toolbar">
+          <label class="search-box">
+            <span>⌕</span>
+            <input id="effectSearch" type="search" placeholder="Search 210 effects">
+          </label>
+          <select id="familyFilter" aria-label="Effect family">
+            <option value="all">All families</option>
+            <option value="Dreaming">Dreaming</option>
+            <option value="Trailing">Trailing</option>
+            <option value="Streaming">Streaming</option>
+            <option value="Curtain">Curtain</option>
+            <option value="Flutter">Flutter</option>
+            <option value="Hop">Hop</option>
+            <option value="Horse Race">Horse Race</option>
+            <option value="Run">Run</option>
+            <option value="Flow">Flow</option>
+            <option value="Swab">Swab</option>
+          </select>
+        </div>
+        <div class="effect-grid" id="effectsGrid"></div>
+      </section>
+
+      <section class="page" id="patternsPage">
+        <div class="pattern-layout">
+          <article class="card pattern-editor">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">Scene editor</span>
+                <h2 id="sceneEditorTitle">Ocean drift</h2>
+              </div>
+              <button class="text-button" id="saveScene">Save</button>
+            </div>
+            <label class="field">
+              <span>Scene name</span>
+              <input id="sceneName" value="Ocean drift">
+            </label>
+            <label class="field">
+              <span>Animation</span>
+              <select id="patternType">
+                <option value="gradient">Gradient</option>
+                <option value="chase">Color chase</option>
+                <option value="breathe">Breathe</option>
+                <option value="pulse">Pulse</option>
+                <option value="rainbow">Rainbow</option>
+                <option value="comet">Comet</option>
+                <option value="strobe">Strobe</option>
+                <option value="sparkle">Sparkle</option>
+                <option value="candle">Candle</option>
+              </select>
+            </label>
+            <div class="field">
+              <span>Palette</span>
+              <div class="palette-editor" id="paletteEditor"></div>
+            </div>
+            <div class="slider-field">
+              <label for="patternSpeed">Animation speed</label>
+              <output id="patternSpeedOutput">55%</output>
+              <input id="patternSpeed" type="range" min="1" max="100" value="55">
+            </div>
+            <div class="slider-field">
+              <label for="patternIntensity">Intensity</label>
+              <output id="patternIntensityOutput">100%</output>
+              <input id="patternIntensity" type="range" min="1" max="100" value="100">
+            </div>
+            <button class="primary-button" id="runSceneButton"><span>▶</span> Run scene</button>
+          </article>
+          <article class="card pattern-library">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">My scenes</span>
+                <h2>Library</h2>
+              </div>
+            </div>
+            <div class="scene-list" id="sceneLibrary"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="page" id="musicPage">
+        <div class="music-layout">
+          <article class="card music-card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">Music reactive</span>
+                <h2 id="musicStatus">Microphone off</h2>
+              </div>
+              <span class="live-badge" id="musicBadge">STOPPED</span>
+            </div>
+            <canvas id="musicCanvas" width="700" height="280"></canvas>
+            <div class="music-controls">
+              <button class="primary-button" id="musicButton"><span>●</span> Start microphone</button>
+              <label class="field compact-field">
+                <span>Controller mode</span>
+                <select id="musicMode">
+                  <option value="1">Color pulse</option>
+                  <option value="2">Spectrum</option>
+                  <option value="3">Energy</option>
+                  <option value="4">Rhythm</option>
+                </select>
+              </label>
+              <div class="slider-field music-sensitivity">
+                <label for="sensitivitySlider">Sensitivity</label>
+                <output id="sensitivityOutput">55%</output>
+                <input id="sensitivitySlider" type="range" min="1" max="100" value="55">
+              </div>
+            </div>
+          </article>
+          <article class="card beat-card">
+            <span class="section-kicker">Frequency bands</span>
+            <div class="band" data-band="bass"><span>Bass</span><div><i></i></div></div>
+            <div class="band" data-band="mid"><span>Mid</span><div><i></i></div></div>
+            <div class="band" data-band="treble"><span>Treble</span><div><i></i></div></div>
+            <p>For LEDDMX-03, this page can drive native music mode and send a software-reactive color while a microphone is active.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="page" id="settingsPage">
+        <div class="settings-grid">
+          <article class="card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">Connection</span>
+                <h2>LEDDMX controller</h2>
+              </div>
+            </div>
+            <button class="primary-button" id="settingsConnect">Connect controller</button>
+            <button class="secondary-button" id="disconnectButton">Disconnect</button>
+            <div class="info-row"><span>Status</span><strong id="settingsStatus">Demo mode</strong></div>
+            <div class="info-row"><span>Browser</span><strong id="browserSupport">Checking</strong></div>
+          </article>
+          <article class="card">
+            <div class="card-heading">
+              <div>
+                <span class="section-kicker">Calibration</span>
+                <h2>LED color order</h2>
+              </div>
+            </div>
+            <p class="muted">Use this if red appears green or blue. Try RGB first, then send a red test.</p>
+            <label class="field">
+              <span>Channel order</span>
+              <select id="colorOrder">
+                <option value="RGB">RGB (recommended)</option>
+                <option value="RBG">RBG</option>
+                <option value="GRB">GRB</option>
+                <option value="GBR">GBR</option>
+                <option value="BRG">BRG</option>
+                <option value="BGR">BGR</option>
+              </select>
+            </label>
+            <div class="test-buttons">
+              <button data-test-color="#ff0000" style="--test:#ff0000">Red</button>
+              <button data-test-color="#00ff00" style="--test:#00ff00">Green</button>
+              <button data-test-color="#0000ff" style="--test:#0000ff">Blue</button>
+              <button data-test-color="#ffffff" style="--test:#ffffff">White</button>
+            </div>
+            <label class="toggle-row">
+              <span><strong>Delivery acknowledgement</strong><small>Extra read after each command</small></span>
+              <input id="ackToggle" type="checkbox">
+            </label>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
