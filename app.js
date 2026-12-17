@@ -26,6 +26,7 @@ const state = {
   activeEffect: null,
   activePattern: null,
   patternRunning: false,
+  patternWritePending: false,
   lastSendAt: 0,
   transport: null,
   effects: [],
@@ -35,15 +36,26 @@ const state = {
 };
 
 const defaultScenes = [
-  { id: "ocean", name: "Ocean drift", type: "gradient", palette: ["#172b56", "#176b87", "#55d6be"], speed: 42, intensity: 100, glyph: "≋" },
-  { id: "sunset", name: "Sunset glow", type: "breathe", palette: ["#ff7b54", "#d94b86"], speed: 35, intensity: 92, glyph: "◒" },
-  { id: "party", name: "Neon party", type: "chase", palette: ["#ff3b81", "#8b5cf6", "#20c5ff", "#ffcf70"], speed: 72, intensity: 100, glyph: "✦" },
-  { id: "candle", name: "Soft candle", type: "candle", palette: ["#ff9b54", "#ffd166"], speed: 25, intensity: 78, glyph: "♨" }
+  { id: "ocean", name: "Ocean drift", type: "gradient", palette: ["#063b55", "#087e8b", "#55d6be"], speed: 35, intensity: 88, glyph: "≋" },
+  { id: "sunset", name: "Sunset glow", type: "breathe", palette: ["#ff694f", "#e84a7f", "#8f4ca8"], speed: 30, intensity: 86, glyph: "◒" },
+  { id: "party", name: "Neon party", type: "chase", palette: ["#ff3b81", "#8b5cf6", "#20c5ff", "#ffcf70"], speed: 62, intensity: 100, glyph: "✦" },
+  { id: "candle", name: "Soft candle", type: "candle", palette: ["#ff9b54", "#ffd166"], speed: 25, intensity: 78, glyph: "♨" },
+  { id: "aurora", name: "Aurora haze", type: "aurora", palette: ["#164e83", "#26c6ad", "#a77bff"], speed: 32, intensity: 90, glyph: "✧" },
+  { id: "glacier", name: "Glacier flow", type: "gradient", palette: ["#123a70", "#50b4d8", "#d3f4ff"], speed: 28, intensity: 90, glyph: "❄" },
+  { id: "ember", name: "Ember glow", type: "ember", palette: ["#7d1825", "#e74e2b", "#ffb347"], speed: 38, intensity: 88, glyph: "🔥" },
+  { id: "rose", name: "Rose cloud", type: "breathe", palette: ["#702d70", "#df5f9d", "#ffb3a7"], speed: 26, intensity: 84, glyph: "✿" }
 ];
 
 function loadScenes() {
   try {
-    return JSON.parse(localStorage.getItem("neon.scenes")) || defaultScenes;
+    const saved = JSON.parse(localStorage.getItem("neon.scenes"));
+    if (!Array.isArray(saved)) return defaultScenes;
+    const defaultNames = new Set(defaultScenes.map(scene => scene.name));
+    const defaults = defaultScenes.map(scene =>
+      saved.find(item => item.id === scene.id || item.name === scene.name) || scene
+    );
+    return [...defaults, ...saved.filter(item => !defaultNames.has(item.name) &&
+      !defaultScenes.some(scene => scene.id === item.id))];
   } catch {
     return defaultScenes;
   }
@@ -97,8 +109,14 @@ async function writeFrame(frame, acknowledge = state.acknowledge) {
 }
 
 function sendColor(rgb, acknowledge = false) {
-  const frame = colorFrame(rgb, state.colorOrder);
-  writeFrame(frame, acknowledge).catch(error => showToast(error.message));
+  const scale = state.brightness / 100;
+  const scaled = {
+    r: Math.round(rgb.r * scale),
+    g: Math.round(rgb.g * scale),
+    b: Math.round(rgb.b * scale)
+  };
+  return writeFrame(colorFrame(scaled, state.colorOrder), acknowledge)
+    .catch(error => showToast(error.message));
 }
 
 async function connectController() {
@@ -149,7 +167,13 @@ async function setBrightness(value) {
   clearTimeout(setBrightness.timer);
   setBrightness.timer = setTimeout(async () => {
     try {
-      await writeFrame(brightnessFrame(state.brightness));
+      if (state.activeEffect !== null) {
+        await writeFrame(brightnessFrame(state.brightness));
+      } else if (state.activePattern) {
+        await sendColor(evaluatePattern(state.activePattern, performance.now() / 1000));
+      } else {
+        await sendColor(hexToRgb(state.color), true);
+      }
     } catch (error) {
       showToast(error.message);
     }
@@ -220,11 +244,27 @@ async function sendEffect(effect) {
   let mode = effect.n;
   if (mode >= 81 && mode <= 94 && mode % 2 === 1) mode += 1;
   try {
+    await writeFrame(brightnessFrame(state.brightness));
     await writeFrame(effectFrame(mode), true);
   } catch (error) {
     showToast(error.message);
   }
-  navigate("home");
+}
+
+function patternLabel(type) {
+  return ({
+    gradient: "Smooth blend",
+    chase: "Color cycle",
+    breathe: "Breathing color",
+    pulse: "Pulse",
+    rainbow: "Rainbow",
+    comet: "Glow pulse",
+    strobe: "Strobe",
+    sparkle: "Sparkle",
+    candle: "Candle",
+    aurora: "Aurora drift",
+    ember: "Ember flicker"
+  })[type] || type;
 }
 
 function renderEffects() {
@@ -252,7 +292,7 @@ function renderScenes() {
     const button = document.createElement("button");
     button.className = "scene-card";
     button.style.setProperty("--scene-glow", cssForPattern(scene));
-    button.innerHTML = `<span class="scene-glyph">${scene.glyph || "✦"}</span><strong>${scene.name}</strong><small>${scene.type}</small>`;
+    button.innerHTML = `<span class="scene-glyph">${scene.glyph || "✦"}</span><strong>${scene.name}</strong><small>${patternLabel(scene.type)}</small>`;
     button.addEventListener("click", () => startPattern(scene));
     return button;
   }));
@@ -262,7 +302,7 @@ function renderScenes() {
     const item = document.createElement("div");
     item.className = "scene-list-item";
     item.style.setProperty("--scene-glow", cssForPattern(scene));
-    item.innerHTML = `<i></i><span><strong>${scene.name}</strong><small>${scene.type} · ${scene.speed}% speed</small></span><button title="Run scene">▶</button>`;
+    item.innerHTML = `<i></i><span><strong>${scene.name}</strong><small>${patternLabel(scene.type)} · ${scene.speed}% speed</small></span><button title="Run scene">▶</button>`;
     item.querySelector("button").addEventListener("click", () => {
       loadSceneEditor(scene);
       startPattern(scene);
@@ -327,10 +367,10 @@ function startPattern(scene) {
   state.activePattern = scene;
   state.activeEffect = null;
   state.patternRunning = true;
+  if (!state.powered) void setPower(true);
   $("#activePatternName").textContent = scene.name;
   $("#runSceneButton").innerHTML = "<span>■</span> Stop scene";
   loadSceneEditor(scene);
-  navigate("home");
   showToast(`${scene.name} running`);
 }
 
@@ -340,6 +380,7 @@ function setFixedColor(hex) {
   $("#colorPreview").style.background = hex;
   stopPattern();
   state.activeEffect = null;
+  state.activePattern = null;
   $$(".effect-card").forEach(card => card.classList.remove("active"));
   $("#activePatternName").textContent = "Fixed color";
   sendColor(hexToRgb(hex), true);
@@ -393,11 +434,11 @@ function renderStrip(time) {
 
 function sendPatternLoop(time) {
   if (state.patternRunning && state.activePattern) {
-    const speed = state.activePattern.speed;
-    const interval = clamp(520 - speed * 4.4, 70, 480);
-    if (time - state.lastSendAt >= interval) {
+    const interval = 45;
+    if (!state.patternWritePending && time - state.lastSendAt >= interval) {
       const patternRgb = evaluatePattern(state.activePattern, time / 1000);
-      sendColor(patternRgb);
+      state.patternWritePending = true;
+      sendColor(patternRgb).finally(() => { state.patternWritePending = false; });
       state.lastSendAt = time;
     }
   }

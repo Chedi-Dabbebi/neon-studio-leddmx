@@ -49,23 +49,31 @@ export function paletteAt(palette, position) {
   return mix(a, b, p - index);
 }
 
+function paletteAcross(palette, position) {
+  if (!palette.length) return { r: 255, g: 255, b: 255 };
+  if (palette.length === 1) return hexToRgb(palette[0]);
+  const p = clamp01(position) * (palette.length - 1);
+  const index = Math.min(Math.floor(p), palette.length - 2);
+  return mix(hexToRgb(palette[index]), hexToRgb(palette[index + 1]), p - index);
+}
+
 export function evaluatePattern(pattern, timeSeconds) {
   const palette = pattern.palette?.length ? pattern.palette : ["#8b5cf6"];
-  const speed = Number(pattern.speed ?? 50);
-  const phase = timeSeconds * (0.15 + speed / 35);
+  const speed = clamp01(Number(pattern.speed ?? 50) / 100);
+  const phase = timeSeconds * (0.04 + speed * 0.32);
   const intensity = clamp01(Number(pattern.intensity ?? 100) / 100);
   let rgb;
 
   switch (pattern.type) {
     case "breathe": {
-      const wave = (Math.sin(phase * 1.7) + 1) / 2;
-      const dark = mix({ r: 0, g: 0, b: 0 }, hexToRgb(palette[0]), 0.08 + wave * 0.92);
-      rgb = dark;
+      const base = paletteAt(palette, timeSeconds * (0.025 + speed * 0.12));
+      const wave = (Math.sin(timeSeconds * (0.25 + speed * 1.0) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+      rgb = mix({ r: 0, g: 0, b: 0 }, base, 0.12 + wave * 0.88);
       break;
     }
     case "pulse": {
-      const on = ((Math.sin(phase * 3.2) + 1) / 2) > 0.38;
-      rgb = on ? hexToRgb(palette[0]) : { r: 0, g: 0, b: 0 };
+      const on = Math.sin(timeSeconds * (3 + speed * 9)) > -0.15;
+      rgb = on ? paletteAt(palette, timeSeconds * (0.03 + speed * 0.12)) : { r: 0, g: 0, b: 0 };
       break;
     }
     case "chase": {
@@ -74,36 +82,49 @@ export function evaluatePattern(pattern, timeSeconds) {
       break;
     }
     case "gradient": {
-      rgb = paletteAt(palette, phase);
+      const sweep = (Math.sin(phase * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+      rgb = paletteAcross(palette, sweep);
       break;
     }
     case "rainbow": {
-      rgb = hslToRgb((phase * 90) % 360, 100, 58);
+      rgb = hslToRgb((timeSeconds * (8 + speed * 42)) % 360, 100, 58);
       break;
     }
     case "comet": {
-      const position = ((phase / 2) % 1);
-      const wave = Math.abs(Math.sin(position * Math.PI * 2));
-      const base = hexToRgb(palette[0]);
+      const wave = (Math.sin(timeSeconds * (0.7 + speed * 2.2) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+      const base = paletteAt(palette, timeSeconds * (0.03 + speed * 0.08));
       rgb = mix({ r: 0, g: 0, b: 0 }, base, wave);
       break;
     }
     case "strobe": {
-      const on = Math.sin(phase * 5) > 0;
-      rgb = on ? hexToRgb(palette[0]) : { r: 0, g: 0, b: 0 };
+      const on = Math.sin(timeSeconds * (6 + speed * 22)) > 0;
+      rgb = on ? paletteAt(palette, timeSeconds * (0.03 + speed * 0.12)) : { r: 0, g: 0, b: 0 };
       break;
     }
     case "sparkle": {
-      const seed = Math.floor(timeSeconds * (8 + speed / 8));
+      const seed = Math.floor(timeSeconds * (4 + speed * 18));
       const noise = ((seed * 1103515245 + 12345) >>> 16) % 100;
       rgb = noise > 35
-        ? mix(hexToRgb(palette[0]), hexToRgb(palette[1] || palette[0]), noise / 100)
+        ? paletteAt(palette, noise / 100)
         : { r: 0, g: 0, b: 0 };
       break;
     }
     case "candle": {
-      const jitter = Math.sin(timeSeconds * 13.7) * 0.08 + Math.sin(timeSeconds * 27.1) * 0.04;
-      rgb = mix(hexToRgb(palette[0]), { r: 255, g: 220, b: 120 }, 0.45 + jitter);
+      const jitter = Math.sin(timeSeconds * 5.7) * 0.035 + Math.sin(timeSeconds * 12.1) * 0.025;
+      const base = paletteAt(palette, timeSeconds * (0.025 + speed * 0.05));
+      rgb = mix(base, { r: 255, g: 220, b: 145 }, 0.12 + jitter);
+      break;
+    }
+    case "aurora": {
+      const slow = (Math.sin(timeSeconds * (0.06 + speed * 0.16) * Math.PI * 2) + 1) / 2;
+      const drift = (Math.sin(timeSeconds * (0.035 + speed * 0.09) * Math.PI * 2 + 1.8) + 1) / 2;
+      rgb = paletteAcross(palette, slow * 0.68 + drift * 0.32);
+      break;
+    }
+    case "ember": {
+      const drift = paletteAt(palette, timeSeconds * (0.02 + speed * 0.07));
+      const flicker = 0.78 + Math.sin(timeSeconds * 5.3) * 0.09 + Math.sin(timeSeconds * 11.7) * 0.05;
+      rgb = mix({ r: 0, g: 0, b: 0 }, drift, flicker);
       break;
     }
     default:

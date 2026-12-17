@@ -136,6 +136,7 @@
               </div>
               <button class="text-button" id="saveScene">Save</button>
             </div>
+            <p class="muted scene-note">Scenes blend one RGB color across the full strip over time. Built-in effects can use the controller's own animations.</p>
             <label class="field">
               <span>Scene name</span>
               <input id="sceneName" value="Ocean drift">
@@ -143,15 +144,17 @@
             <label class="field">
               <span>Animation</span>
               <select id="patternType">
-                <option value="gradient">Gradient</option>
-                <option value="chase">Color chase</option>
-                <option value="breathe">Breathe</option>
+                <option value="gradient">Smooth blend</option>
+                <option value="chase">Color cycle</option>
+                <option value="breathe">Breathing color</option>
                 <option value="pulse">Pulse</option>
                 <option value="rainbow">Rainbow</option>
-                <option value="comet">Comet</option>
+                <option value="comet">Glow pulse</option>
                 <option value="strobe">Strobe</option>
                 <option value="sparkle">Sparkle</option>
                 <option value="candle">Candle</option>
+                <option value="aurora">Aurora drift</option>
+                <option value="ember">Ember flicker</option>
               </select>
             </label>
             <div class="field">

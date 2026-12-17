@@ -360,6 +360,7 @@ select, .field input {
 
 .pattern-layout, .music-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
 .pattern-editor { padding: 22px; }
+.scene-note { margin: 14px 0 18px; }
 .field { display: grid; gap: 7px; margin-top: 16px; }
 .field > span, .slider-field label { color: #aaadba; font-size: 11px; }
 .palette-editor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
